@@ -2,6 +2,8 @@
 
 Speak rough. Send sharp.
 
+**Website:** https://gabeperez.github.io/sharpen-voice/
+
 SharpenVoice is a native macOS menu bar app that turns unstructured voice rambles (or text you just dictated with VoiceOS, Aqua Voice, or Apple Dictation) into deeper, sharper prompts and ready-to-send messages.
 
 It brings [poteto's `pstack/skills/sharpen`](https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md) and [`unslop`](https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md) workflow to voice dictation across macOS.

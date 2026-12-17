@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SharpenVoice for macOS · Speak rough. Send sharp.</title>
+  <meta name="description" content="Open-source native macOS menu bar app that turns unstructured voice dictation into deeper AI agent prompts and crisp messages using poteto's pstack sharpen workflow and Gemini." />
+  <style>
+    :root {
+      --bg: #fbfbfd;
+      --surface: #ffffff;
+      --surface-subtle: #f3f4f6;
+      --text: #111318;
+      --text-secondary: #525866;
+      --text-tertiary: #767d8c;
+      --border: rgba(17, 19, 24, 0.1);
+      --border-strong: rgba(17, 19, 24, 0.18);
+      --accent: #0071e3;
+      --accent-hover: #0062c4;
+      --accent-soft: rgba(0, 113, 227, 0.1);
+      --code-bg: #14161b;
+      --code-text: #f3f5f8;
+      --shadow-card: 0 18px 44px rgba(17, 19, 24, 0.08);
+      --radius-outer: 24px;
+      --radius-inner: 12px;
+      --radius-control: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0c0d10;
+      --surface: #15171d;
+      --surface-subtle: #1c1f27;
+      --text: #f4f6f9;
+      --text-secondary: #a1a8b6;
+      --text-tertiary: #7d8594;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.2);
+      --accent: #2997ff;
+      --accent-hover: #47a6ff;
+      --accent-soft: rgba(41, 151, 255, 0.15);
+      --code-bg: #0f1116;
+      --code-text: #eef1f6;
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: #17191f;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+    }
+
+    .nav-links a {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .theme-btn {
+      appearance: none;
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 48px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 36px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(36px, 5.5vw, 56px);
+      line-height: 1.06;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+      max-width: 18ch;
+    }
+
+    .hero-sub {
+      margin: 0 0 28px;
+      font-size: clamp(17px, 2vw, 20px);
+      line-height: 1.5;
+      color: var(--text-secondary);
+      max-width: 58ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 12px 20px;
+      border-radius: 999px;
+      min-height: 44px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-subtle);
+      text-decoration: none;
+    }
+
+    .meta-strip {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    /* Interactive Demo Card (Concentric 24px outer / 12px padding / 12px inner) */
+    .demo-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-outer);
+      padding: 12px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .demo-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 6px 12px;
+    }
+
+    .demo-tabs {
+      display: inline-flex;
+      background: var(--surface-subtle);
+      border-radius: var(--radius-control);
+      padding: 3px;
+      gap: 3px;
+      border: 1px solid var(--border);
+    }
+
+    .demo-tab {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      min-height: 32px;
+    }
+
+    .demo-tab[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    .demo-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+    }
+
+    .demo-body {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 12px;
+    }
+
+    .demo-pane {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inner);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .demo-pane.sharpened {
+      background: var(--bg);
+      border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+    }
+
+    .pane-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-tertiary);
+    }
+
+    .demo-pane.sharpened .pane-label {
+      color: var(--accent);
+    }
+
+    .demo-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .demo-pane:not(.sharpened) .demo-text {
+      color: var(--text-secondary);
+    }
+
+    .demo-footer {
+      margin-top: auto;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .why-btn {
+      appearance: none;
+      background: var(--surface-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .why-btn[aria-expanded="true"] {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent);
+    }
+
+    .paste-hint {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .diagnosis-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .diagnosis-grid[hidden] {
+      display: none;
+    }
+
+    .diag-cell {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inner);
+      padding: 12px 14px;
+    }
+
+    .diag-cell h4 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .diag-cell p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text);
+    }
+
+    /* Sections */
+    section {
+      padding: 56px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .section-lead {
+      margin: 0 0 28px;
+      font-size: 17px;
+      color: var(--text-secondary);
+      max-width: 62ch;
+    }
+
+    /* Two-way workflow */
+    .workflow-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .workflow-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .kbd {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .workflow-card h3 {
+      margin: 12px 0 8px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .workflow-card p {
+      margin: 0;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    /* Credit callout (poteto / pstack) */
+    .credit-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-outer);
+      padding: 28px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    .credit-box h3 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      letter-spacing: -0.02em;
+    }
+
+    .credit-box p {
+      margin: 0 0 14px;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+
+    .credit-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 6px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .four-checks {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    .four-checks li {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-inner);
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .four-checks strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    /* Install steps */
+    .steps {
+      display: grid;
+      gap: 18px;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .step h3 {
+      margin: 4px 0 6px;
+      font-size: 17px;
+    }
+
+    .step p {
+      margin: 0 0 12px;
+      color: var(--text-secondary);
+      font-size: 15px;
+    }
+
+    .code-block {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: var(--radius-inner);
+      padding: 14px 86px 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 7px;
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Shortcuts & Privacy Table */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .list-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px;
+    }
+
+    .list-card h3 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+
+    .kv-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .kv-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+    }
+
+    .kv-list li:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .kv-list span:first-child {
+      color: var(--text-secondary);
+    }
+
+    .bullet-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .bullet-list strong {
+      color: var(--text);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-links a {
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 820px) {
+      .demo-body,
+      .workflow-list,
+      .credit-box,
+      .detail-grid,
+      .diagnosis-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .nav-links a.hide-mobile {
+        display: none;
+      }
+
+      .hero {
+        padding: 48px 0 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+          </svg>
+        </span>
+        SharpenVoice
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#how-it-works" class="hide-mobile">How it works</a>
+        <a href="#pstack-credit" class="hide-mobile">pstack credit</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/gabeperez/sharpen-voice">GitHub</a>
+        <button id="themeToggle" class="theme-btn" type="button" aria-label="Toggle color theme">Theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="border-top: 0;">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Native macOS menu bar utility · Open source (MIT)
+          </div>
+          <h1>Speak rough. Send sharp.</h1>
+          <p class="hero-sub">
+            SharpenVoice turns rambling voice notes into deeper AI agent prompts and crisp human messages. Speak directly in any language, or run it right on top of VoiceOS, Aqua Voice, and Apple Dictation.
+          </p>
+          <div class="cta-row">
+            <a class="btn-primary" href="#install">Install on macOS</a>
+            <a class="btn-secondary" href="https://github.com/gabeperez/sharpen-voice">View source on GitHub</a>
+          </div>
+          <div class="meta-strip">
+            <span>macOS 14+ (Liquid Glass on macOS 26+)</span>
+            <span>Pure Swift 6 &amp; SwiftUI</span>
+            <span>Free-tier Gemini API key</span>
+            <span>Zero telemetry</span>
+          </div>
+        </div>
+
+        <div class="demo-shell" aria-label="Interactive before and after examples">
+          <div class="demo-topbar">
+            <div class="demo-tabs" role="tablist" aria-label="Example scenarios">
+              <button class="demo-tab" role="tab" aria-selected="true" data-scenario="agent">Agent Prompt</button>
+              <button class="demo-tab" role="tab" aria-selected="false" data-scenario="ja">Japanese + English</button>
+              <button class="demo-tab" role="tab" aria-selected="false" data-scenario="slack">Slack Message</button>
+            </div>
+            <span class="demo-badge" id="demoMeta">Cursor · English · 1.4s</span>
+          </div>
+
+          <div class="demo-body">
+            <div class="demo-pane">
+              <div class="pane-label">Raw voice ramble</div>
+              <p class="demo-text" id="demoRaw"></p>
+            </div>
+            <div class="demo-pane sharpened">
+              <div class="pane-label" id="demoOutputLabel">Sharpened prompt</div>
+              <p class="demo-text" id="demoSharpened"></p>
+              <div class="demo-footer">
+                <button class="why-btn" id="whyToggle" type="button" aria-expanded="false" aria-controls="diagnosisGrid">Why?</button>
+                <span class="paste-hint">Return to paste · Esc to cancel</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="diagnosis-grid" id="diagnosisGrid" hidden>
+            <div class="diag-cell">
+              <h4>1. Top Pro Move</h4>
+              <p id="diagExpert"></p>
+            </div>
+            <div class="diag-cell">
+              <h4>2. Rawest Material</h4>
+              <p id="diagMaterial"></p>
+            </div>
+            <div class="diag-cell">
+              <h4>3. Methods &amp; Tools</h4>
+              <p id="diagMethods"></p>
+            </div>
+            <div class="diag-cell">
+              <h4>4. External Proof</h4>
+              <p id="diagProof"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <h2>Two ways to use it, zero window switching</h2>
+      <p class="section-lead">
+        Keep your cursor blinking in Cursor, Terminal, Slack, or Superhuman. SharpenVoice auto-adapts between deep agent prompts and clean human messages based on the app you are in.
+      </p>
+
+      <div class="workflow-list">
+        <div class="workflow-card">
+          <span class="kbd">⌥⇧Space</span>
+          <h3>Speak directly in any language</h3>
+          <p>
+            Press the shortcut or click Speak on the floating pill. SharpenVoice records 16kHz audio, trims leading and trailing silence locally, preserves mixed-language code-switching, and streams the sharpened output straight back to your cursor.
+          </p>
+        </div>
+
+        <div class="workflow-card">
+          <span class="kbd">⌥⇧S</span>
+          <h3>Run on top of VoiceOS or Aqua Voice</h3>
+          <p>
+            Dictate into any text box with your existing dictation app. SharpenVoice detects the fresh dictation burst and highlights Sharpen Dictation on the draggable floating pill. One click grabs the text and replaces it in place.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pstack-credit">
+      <div class="credit-box">
+        <div>
+          <h2>Built on poteto's pstack</h2>
+          <p>
+            SharpenVoice is a native macOS voice implementation of <a href="https://x.com/poteto">poteto</a>'s <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md"><code>pstack/skills/sharpen</code></a> and <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md"><code>unslop</code></a> skills from <a href="https://github.com/cursor/plugins/tree/main/pstack"><code>cursor/plugins/pstack</code></a>.
+          </p>
+          <p>
+            Instead of turning a short voice note into a bloated essay, the app runs the four <code>sharpen</code> checks first, then rewrites your prompt to ask an agent to prototype experiment-settleable choices and leave product or preference choices to you.
+          </p>
+          <div class="credit-links">
+            <a href="https://x.com/poteto">poteto on X</a>
+            <a href="https://github.com/cursor/plugins/tree/main/pstack">pstack repository</a>
+            <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/sharpen/SKILL.md">Original sharpen/SKILL.md</a>
+            <a href="https://github.com/cursor/plugins/blob/main/pstack/skills/unslop/SKILL.md">Original unslop/SKILL.md</a>
+          </div>
+        </div>
+
+        <ol class="four-checks">
+          <li>
+            <strong>1. Top Pro Move</strong>
+            What a top professional in this field would do here that you are not asking for.
+          </li>
+          <li>
+            <strong>2. Rawest Material</strong>
+            The rawest source material they would start from instead of pre-digested inputs.
+          </li>
+          <li>
+            <strong>3. Methods &amp; Tools</strong>
+            The specific diagnostic methods and named tools they would use.
+          </li>
+          <li>
+            <strong>4. External Proof</strong>
+            What, other than the AI or you, would show the result is right.
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="install">
+      <h2>Install in two minutes</h2>
+      <p class="section-lead">
+        Requires macOS 14+ (Xcode Command Line Tools to build from source) and a free Google Gemini API key.
+      </p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div>
+            <h3>Clone and build the macOS app bundle</h3>
+            <p>Zero external Swift packages or Electron runtime. Builds a native <code>SharpenVoice.app</code> in a few seconds.</p>
+            <div class="code-block">
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/gabeperez/sharpen-voice.git&#10;cd sharpen-voice&#10;./scripts/bundle-app.sh release&#10;open dist/SharpenVoice.app">Copy</button>
+              <pre style="margin:0;">git clone https://github.com/gabeperez/sharpen-voice.git
+cd sharpen-voice
+./scripts/bundle-app.sh release
+open dist/SharpenVoice.app</pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div>
+            <h3>Walk through the Setup Guide</h3>
+            <p>
+              On first launch, SharpenVoice opens a four-step Setup Guide to allow <strong>Microphone</strong> and <strong>Accessibility</strong> permissions (status updates live) and paste your free <a href="https://aistudio.google.com/apikey">Google AI Studio</a> Gemini API key.
+            </p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">3</div>
+          <div>
+            <h3>Optional: move to Applications and run tests</h3>
+            <p>Copy the built bundle into <code>/Applications</code> and turn on Launch at Login in Settings.</p>
+            <div class="code-block">
+              <button class="copy-btn" type="button" data-copy="cp -R dist/SharpenVoice.app /Applications/&#10;swift test">Copy</button>
+              <pre style="margin:0;">cp -R dist/SharpenVoice.app /Applications/
+swift test</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="details">
+      <div class="detail-grid">
+        <div class="list-card">
+          <h3>Keyboard shortcuts</h3>
+          <ul class="kv-list">
+            <li><span>Start / stop voice recording</span><span class="kbd">⌥⇧Space</span></li>
+            <li><span>Sharpen dictated or selected text</span><span class="kbd">⌥⇧S</span></li>
+            <li><span>Paste sharpened output</span><span class="kbd">Return</span></li>
+            <li><span>Paste with 4-point diagnosis</span><span class="kbd">⌘Return</span></li>
+            <li><span>Edit sharpened text inline</span><span class="kbd">⌘E</span></li>
+            <li><span>Copy output</span><span class="kbd">⌘C</span></li>
+            <li><span>Cancel / dismiss (restores clipboard)</span><span class="kbd">Esc</span></li>
+          </ul>
+        </div>
+
+        <div class="list-card">
+          <h3>Privacy &amp; security</h3>
+          <ul class="bullet-list">
+            <li><strong>Direct HTTPS only:</strong> Audio and text go straight from your Mac to Google's Gemini API using your own key. No proxy server.</li>
+            <li><strong>Keychain storage:</strong> Your API key is saved in macOS Keychain (<code>WhenUnlockedThisDeviceOnly</code>) and sent via the <code>x-goog-api-key</code> header.</li>
+            <li><strong>No audio files on disk:</strong> Recordings stay in memory, have silence trimmed, and are discarded immediately after processing.</li>
+            <li><strong>Owner-only history:</strong> Local history is stored with <code>0600</code> permissions and can be cleared in one click.</li>
+            <li><strong>Zero telemetry:</strong> No analytics, no crash reporters, no third-party SDKs.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>SharpenVoice · MIT License · Built by <a href="https://github.com/gabeperez">Gabe Perez</a> · Skill credit: <a href="https://x.com/poteto">poteto</a> (<a href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a>)</div>
+      <div class="footer-links">
+        <a href="https://github.com/gabeperez/sharpen-voice">GitHub</a>
+        <a href="https://github.com/gabeperez/sharpen-voice/blob/main/SECURITY.md">Security</a>
+        <a href="https://github.com/gabeperez/sharpen-voice/blob/main/LICENSE">MIT License</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const scenarios = {
+      agent: {
+        meta: "Cursor · English · 1.4s",
+        label: "Sharpened agent prompt",
+        raw: "uh hey can you check why our postgres query on the analytics dashboard is super slow when we filter by date range and fix it",
+        sharpened: "Run EXPLAIN (ANALYZE, BUFFERS) on the slow analytics query using psql to identify missing indexes or sequential scans caused by the date range filter. Prototype alternative index strategies or query rewrites inside a transaction block, measure execution time and buffer usage for each, and recommend the best performing option. Leave schema migration approvals to me.",
+        diagnosis: {
+          expert: "Inspect query execution plan and indexes for table scans",
+          material: "Postgres EXPLAIN ANALYZE output, table DDL, query text",
+          methods: "pg_stat_statements, EXPLAIN (ANALYZE, BUFFERS), psql",
+          proof: "Reduced execution time under 100ms in EXPLAIN output"
+        }
+      },
+      ja: {
+        meta: "Terminal · Japanese + English · 1.8s",
+        label: "Sharpened prompt (code-switching preserved)",
+        raw: "あのー Next.js の API route が本番環境でたまに 504 timeout になるんだけど、原因調べて直してほしい",
+        sharpened: "Next.jsのAPI routeが本番で504 timeoutになる原因を、関数ログとAPMのトレースから特定してください。データベースのクエリ遅延やコネクション枯渇などの候補をプロトタイプ検証し、観測されたレイテンシ改善の結果に基づいて最適な対策を推奨してください。仕様や方針の判断は私に委ねてください。",
+        diagnosis: {
+          expert: "Isolate upstream DB latency and connection pool starvation",
+          material: "Production error logs, function logs, database metrics",
+          methods: "APM tracing, query plan analysis, network waterfalls",
+          proof: "Zero 504 timeout responses under peak load test"
+        }
+      },
+      slack: {
+        meta: "Slack · English · 0.8s",
+        label: "Ready-to-send Slack message",
+        raw: "hey um sorry I'm running like 10 minutes late to the 3pm sync with Kenji, traffic is crazy, can we push to 3:10 or just start without me and I'll jump right in",
+        sharpened: "Running about 10 minutes late for the 3pm sync with Kenji because of traffic. Go ahead and start without me, and I will jump right in when I get there.",
+        diagnosis: null
+      }
+    };
+
+    const tabs = document.querySelectorAll(".demo-tab");
+    const demoMeta = document.getElementById("demoMeta");
+    const demoOutputLabel = document.getElementById("demoOutputLabel");
+    const demoRaw = document.getElementById("demoRaw");
+    const demoSharpened = document.getElementById("demoSharpened");
+    const whyToggle = document.getElementById("whyToggle");
+    const diagnosisGrid = document.getElementById("diagnosisGrid");
+    const diagExpert = document.getElementById("diagExpert");
+    const diagMaterial = document.getElementById("diagMaterial");
+    const diagMethods = document.getElementById("diagMethods");
+    const diagProof = document.getElementById("diagProof");
+
+    function renderScenario(key) {
+      const s = scenarios[key];
+      demoMeta.textContent = s.meta;
+      demoOutputLabel.textContent = s.label;
+      demoRaw.textContent = s.raw;
+      demoSharpened.textContent = s.sharpened;
+
+      if (s.diagnosis) {
+        whyToggle.hidden = false;
+        diagExpert.textContent = s.diagnosis.expert;
+        diagMaterial.textContent = s.diagnosis.material;
+        diagMethods.textContent = s.diagnosis.methods;
+        diagProof.textContent = s.diagnosis.proof;
+      } else {
+        whyToggle.hidden = true;
+        whyToggle.setAttribute("aria-expanded", "false");
+        diagnosisGrid.hidden = true;
+      }
+
+      tabs.forEach((btn) => {
+        btn.setAttribute("aria-selected", btn.dataset.scenario === key ? "true" : "false");
+      });
+    }
+
+    tabs.forEach((btn) => {
+      btn.addEventListener("click", () => renderScenario(btn.dataset.scenario));
+    });
+
+    whyToggle.addEventListener("click", () => {
+      const next = whyToggle.getAttribute("aria-expanded") !== "true";
+      whyToggle.setAttribute("aria-expanded", String(next));
+      diagnosisGrid.hidden = !next;
+    });
+
+    renderScenario("agent");
+
+    // Copy buttons
+    document.querySelectorAll(".copy-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          const orig = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => { btn.textContent = orig; }, 1400);
+        } catch (_) {}
+      });
+    });
+
+    // Theme toggle respecting system preference
+    const root = document.documentElement;
+    const themeToggle = document.getElementById("themeToggle");
+    const savedTheme = localStorage.getItem("sv-theme");
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    let activeTheme = savedTheme || (systemDark ? "dark" : "light");
+
+    function applyTheme(theme) {
+      activeTheme = theme;
+      root.setAttribute("data-theme", theme);
+      themeToggle.textContent = theme === "dark" ? "Light" : "Dark";
+    }
+
+    applyTheme(activeTheme);
+    themeToggle.addEventListener("click", () => {
+      const next = activeTheme === "dark" ? "light" : "dark";
+      localStorage.setItem("sv-theme", next);
+      applyTheme(next);
+    });
+  </script>
+</body>
+</html>
